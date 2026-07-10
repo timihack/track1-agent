@@ -1,2 +1,10 @@
+.git
+.gitignore
 .env
-.venv/
+tests/
+.pytest_cache/
+__pycache__/
+*.pyc
+README.md
+sample_input/
+sample_output/
