@@ -1,0 +1,7 @@
+[
+  {"task_id": "t1", "prompt": "What is the capital of France?"},
+  {"task_id": "t2", "prompt": "Calculate 15% of 240."},
+  {"task_id": "t3", "prompt": "Classify the sentiment of this review as positive, negative, or neutral: 'This product exceeded my expectations!'"},
+  {"task_id": "t4", "prompt": "Write a function in Python that reverses a string."},
+  {"task_id": "t5", "prompt": "Fix the bug in this code:\n```python\ndef add(a, b):\n    return a - b\n```"}
+]
