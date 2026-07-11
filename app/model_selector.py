@@ -16,18 +16,27 @@ from dataclasses import dataclass
 from app.schemas import ModelTier
 
 _SIZE_PATTERN = re.compile(r"(\d+(?:\.\d+)?)b\b", re.IGNORECASE)
+# Mixture-of-Experts models often encode active-parameter count as an "aNb"
+# suffix (e.g. "gemma-4-26b-a4b-it" = 26B total, 4B active). Active params is
+# a far better proxy for real inference cost/speed than the total count, so
+# it takes priority when present.
+_ACTIVE_PARAM_PATTERN = re.compile(r"[-_]a(\d+(?:\.\d+)?)b\b", re.IGNORECASE)
 
 _TIER_ORDER: tuple[ModelTier, ...] = (ModelTier.SMALL, ModelTier.MEDIUM, ModelTier.LARGE)
 
 
 def _parse_size(model_id: str) -> float | None:
     """Best-effort parameter-count guess (in billions) from a model id string."""
+    active_match = _ACTIVE_PARAM_PATTERN.search(model_id)
+    if active_match:
+        return float(active_match.group(1))
+
     matches = _SIZE_PATTERN.findall(model_id)
     if not matches:
         return None
-    # If multiple size-like tokens appear (e.g. a MoE id like "8x7b"), the
-    # last one immediately before "b" is typically the per-expert/base size;
-    # take the max found as a conservative (larger) estimate.
+    # If multiple size-like tokens appear and none is an explicit active-param
+    # marker (e.g. a MoE id like "8x7b"), take the max found as a conservative
+    # (larger) estimate.
     return max(float(m) for m in matches)
 
 
