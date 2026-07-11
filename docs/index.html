@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>track1-agent — Interactive Demo</title>
+<style>
+  :root {
+    --charcoal: #1A1A1D;
+    --white: #FFFFFF;
+    --light: #F4F4F5;
+    --muted: #6B6B70;
+    --accent: #E63946;
+    --border: #E2E2E4;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", Calibri, Helvetica, Arial, sans-serif;
+    background: var(--white);
+    color: var(--charcoal);
+  }
+  header {
+    background: var(--charcoal);
+    padding: 48px 32px 40px;
+  }
+  header h1 {
+    margin: 0 0 8px;
+    font-family: Cambria, Georgia, serif;
+    font-size: 2.4rem;
+    color: var(--white);
+  }
+  header p {
+    margin: 0 0 4px;
+    color: #C9C9CD;
+    font-size: 1.05rem;
+    max-width: 720px;
+  }
+  header .meta {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 0.85rem;
+    margin-top: 14px;
+  }
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+  .examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .examples button {
+    background: var(--light);
+    border: none;
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    color: var(--charcoal);
+    cursor: pointer;
+  }
+  .examples button:hover { background: #e9e9eb; }
+  textarea {
+    width: 100%;
+    min-height: 110px;
+    padding: 16px;
+    font-size: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: inherit;
+    resize: vertical;
+  }
+  .run-btn {
+    margin-top: 14px;
+    background: var(--accent);
+    color: var(--white);
+    border: none;
+    padding: 13px 28px;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .run-btn:hover { opacity: 0.9; }
+  .results {
+    margin-top: 36px;
+    display: none;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--light);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  .stat-card .label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .stat-card .value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .signals {
+    background: var(--light);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .signals .label { font-size: 0.75rem; font-weight: 700; letter-spacing: 1px; color: var(--muted); margin-bottom: 10px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 0.85rem; }
+  .bar-row .name { width: 90px; color: var(--muted); }
+  .bar-track { flex: 1; height: 8px; background: #E2E2E4; border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--accent); }
+  .console {
+    background: var(--charcoal);
+    border-radius: 10px;
+    padding: 24px;
+    color: var(--white);
+    font-family: "Courier New", monospace;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+  }
+  .console .tag { color: var(--accent); font-weight: 700; letter-spacing: 2px; font-size: 0.75rem; }
+  .console .k { color: #9A9AA0; }
+  .console .v { color: var(--white); font-weight: 700; }
+  .console .accent-v { color: var(--accent); font-weight: 700; }
+  footer {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 24px 60px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+  footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>track1-agent</h1>
+  <p>Interactive demo of the classification &amp; routing layer — the deterministic "brain" that decides how every task in the real submission gets handled, before a single Fireworks token is spent.</p>
+  <div class="meta">AMD Developer Hackathon Act II &nbsp;·&nbsp; Track 1 &nbsp;·&nbsp; Team timihack</div>
+</header>
+
+<main>
+  <div class="examples" id="examples"></div>
+  <textarea id="promptInput" placeholder="Type or paste a task prompt, e.g. &quot;Calculate 15% of 240.&quot;"></textarea>
+  <br>
+  <button class="run-btn" onclick="runDemo()">Classify &amp; Route →</button>
+
+  <div class="results" id="results">
+    <div class="grid">
+      <div class="stat-card"><div class="label">CATEGORY</div><div class="value" id="outCategory">—</div></div>
+      <div class="stat-card"><div class="label">TIER</div><div class="value" id="outTier">—</div></div>
+      <div class="stat-card"><div class="label">TOKEN BUDGET</div><div class="value" id="outBudget">—</div></div>
+    </div>
+
+    <div class="signals">
+      <div class="label">COMPLEXITY SIGNALS</div>
+      <div class="bar-row"><div class="name">length</div><div class="bar-track"><div class="bar-fill" id="barLength"></div></div></div>
+      <div class="bar-row"><div class="name">reasoning</div><div class="bar-track"><div class="bar-fill" id="barReasoning"></div></div></div>
+      <div class="bar-row"><div class="name">structure</div><div class="bar-track"><div class="bar-fill" id="barStructure"></div></div></div>
+    </div>
+
+    <div class="console" id="console"></div>
+  </div>
+</main>
+
+<footer>
+  This demo runs the real category/complexity classifier and tiered model-routing logic client-side, in JavaScript, ported directly from <code>app/classifier.py</code>, <code>app/model_selector.py</code>, and <code>app/prompt_shaping.py</code> in the submitted repository. It shows the routing decision only — actual answer generation happens inside the submitted Docker container via Fireworks AI, using whichever models the evaluation harness injects through <code>ALLOWED_MODELS</code> at runtime (never hardcoded).
+  <br><br>
+  Full source: <a href="https://github.com/timihack/track1-agent" target="_blank">github.com/timihack/track1-agent</a>
+</footer>
+
+<script>
+// ============================================================================
+// Ported from app/classifier.py — category detection cue lists
+// ============================================================================
+const SENTIMENT_CUES = ["sentiment","positive or negative","positive, negative","positive, negative, or neutral","favorable or unfavorable","classify the tone","classify the emotion","emotional tone","is this review","is the review","is this feedback","classify this feedback","how does the writer feel","how does the reviewer feel","how does the author feel","how does the customer feel","label the emotion","rate the sentiment","determine the sentiment","what is the sentiment","what's the sentiment","opinion expressed","attitude expressed","does the author like","does the customer like","does the reviewer like","mood of the text","emotional reaction","happy or unhappy","satisfied or dissatisfied","praise or criticism","is the customer complaining","label this text as positive","label this text as negative","tone of this text","tone of this review"];
+
+const NER_CUES = ["named entit","extract all","identify all people","identify all persons","identify all organizations","identify all organisations","identify all locations","identify all dates","identify all names","identify all companies","extract entities","extract all names","extract all locations","extract all dates","extract all organizations","extract all organisations","extract person names","extract company names","extract key entities","find all people mentioned","find all organizations mentioned","find all locations mentioned","list the people, organizations","list all dates","list all people","list all organizations","list all locations","list all named entities","label each entity","tag the entities","highlight the entities","categorize the entities","entity extraction","identify proper nouns","which people, places, or organizations","who and what is mentioned","extract people, places"];
+
+const SUMMARIZATION_CUES = ["summariz","summaris","condense","tl;dr","tldr","sum up","recap","distill","boil down","abridge","give a brief summary","provide a summary","write a summary","give a short summary","brief overview of","key points of","main points of","one-sentence summary","in one sentence","in a few words","in one paragraph","in two sentences","shorten this","shorten the following","reduce this to","make this shorter","briefly describe the following text","capture the main idea","extract the key takeaways","highlight the main points","compress this text","give the gist","the gist of"];
+
+const LOGIC_CUES = ["logic puzzle","constraint","riddle","brain teaser","deductive reasoning","logical deduction","who is telling the truth","who is lying","who is the liar","who always lies","who always tells the truth","truth-teller","one of them is lying","only one statement is true","only one statement is false","which statement is true","which statement is false","statement is true","statements is true","statements are true","which one is true","which one is correct","must be true","must be false","cannot both be true","given the following clues","given the following statements","given these constraints","solve the puzzle","figure out who","determine who","arrange the following","sequence puzzle","matching puzzle","grid puzzle","who owns the","who lives in","each person has a different","no two can be the same","at most one of","at least one of","deduce","which one of them","each of them","exactly one of","if and only if","knights and knaves","seating arrangement"];
+
+const MATH_CUES = ["calculate","compute","solve for","solve the equation","what percentage","what is the total","what fraction","percent of","percentage of","total cost","total number","how many","how much is","how much does","how much would","how much will","average","sum of","product of","quotient of","difference of","ratio of","proportion of","profit","discount","interest rate","compound interest","simple interest","equation","word problem","find the value of","find x","simplify the expression","evaluate the expression","area of","the area","its area","perimeter of","the perimeter","its perimeter","volume of","the volume","its volume","square root of","distance traveled","time taken","rate of","how old","years old","growth rate","dollars","cents","plus","minus","times","multiplied by","divided by","add ","subtract","multiply","divide","twice","double","triple","half of","quarter of"];
+const MATH_PATTERN = /\d+\s*[%+\-*/^]|[$€£¥]\d|\b\d+(\.\d+)?\s*(percent|%)\b/i;
+
+const CODE_DEBUG_CUES = ["fix this bug","fix the bug","fix this function","fix the following code","what's wrong with this code","what is wrong with this code","find the bug","spot the bug","locate the bug","debug this","diagnose the issue","troubleshoot this code","this code fails","this code doesn't work","this code does not work","this function returns the wrong","this returns an incorrect","why does this code","why is this failing","why isn't this working","why doesn't this work","correct this code","correct the following code","repair this code","patch this code","resolve the bug","identify the error","the following code has an issue","the following code has a bug","there is a bug","there's a bug"];
+const CODE_DEBUG_FALLBACK_WORDS = ["bug","error","fails","doesn't work","does not work","incorrect output","wrong output","unexpected result","unexpected output","exception","traceback","crash","broken","not working","doesn't return","incorrect result","throws an error","raises an error"];
+
+const CODE_GEN_CUES = ["write a function","write a program","write code","write a script","write a class","write a method","write an algorithm","write a recursive function","write an iterative function","write a regex","write a sql query","write the code for","write a piece of code","implement a function","implement a class","implement a method","implement an algorithm","implement the following","create a function","create a program","create a script","create a class","create an api endpoint","build a function","build a program","develop a function","code a function","code a solution","generate a function","generate code","design a function","design an algorithm","define a function that","add a method that"];
+
+const CODE_SYNTAX_PATTERNS = [
+  /```/, /\bdef\s+\w+\s*\(/i, /\bfrom\s+[\w.]+\s+import\b/i, /\bself\.\w+/i, /\belif\b/i,
+  /\bfunction\s*\w*\s*\(/i, /=>\s*\{/, /\b(const|let|var)\s+\w+\s*=/i, /console\.log\s*\(/i,
+  /\brequire\s*\(\s*['"]/i, /\binterface\s+\w+\s*\{/i, /\bfunc\s+\w+\s*\(/i, /\bpackage\s+main\b/i,
+  /\bfmt\.(Print|Sprintf)/i, /\bfn\s+\w+\s*\(/i, /\blet\s+mut\b/i, /\bimpl\s+\w+\s+for\b/i,
+  /#include\s*</i, /\bstd::\w+/i, /\bint\s+main\s*\(/i, /\bpublic\s+(static\s+)?(void|class)\b/i,
+  /System\.out\.println/i, /\busing\s+System;/i, /<\?php/i, /\$this->\w+/i,
+  /\bSELECT\b[\s\S]*\bFROM\b/i, /\bCREATE\s+TABLE\b/i, /\bINSERT\s+INTO\b/i, /\bUPDATE\b[\s\S]*\bSET\b/i,
+  /^\s*#!\//im, /<\/?(div|span|html|body)[\s>]/i, /\.\w+\s*\{[\s\S]*:/i,
+];
+
+const FACTUAL_CUES = ["what is","what are","what does","what was","what were","who is","who was","who are","who invented","who discovered","who founded","where is","where was","where does","when did","when was","when is","explain","define","define the term","how does","how do","how did","describe","why does","why is","why did","what causes","what happens when","what happens if","tell me about","give an overview of","give a definition of","list the types of","how many types of","give me information about","provide details about","outline the history of","briefly explain","in simple terms, what is"];
+
+const REASONING_KEYWORDS = ["compare","contrast","analyze","analyse","evaluate","justify","critique","recommend","step by step","multi-step","trade-off","tradeoff","pros and cons","which is better","walk through","walk me through","break down","root cause","in depth","prove","derive"];
+
+const LENGTH_SATURATION_CHARS = 500;
+const STRUCTURE_SATURATION_COUNT = 4;
+
+function hasCodeSyntax(prompt) {
+  return CODE_SYNTAX_PATTERNS.some((p) => p.test(prompt));
+}
+function matchesAny(lowered, cues) {
+  return cues.some((c) => lowered.includes(c));
+}
+
+function detectCategory(prompt) {
+  const lowered = prompt.toLowerCase();
+  const hasCode = hasCodeSyntax(prompt);
+
+  if (hasCode && matchesAny(lowered, CODE_DEBUG_CUES)) return "code_debugging";
+  if (matchesAny(lowered, CODE_GEN_CUES)) return "code_generation";
+  if (hasCode && matchesAny(lowered, CODE_DEBUG_FALLBACK_WORDS)) return "code_debugging";
+  if (matchesAny(lowered, SENTIMENT_CUES)) return "sentiment_classification";
+  if (matchesAny(lowered, NER_CUES)) return "named_entity_recognition";
+  if (matchesAny(lowered, SUMMARIZATION_CUES)) return "summarization";
+  if (matchesAny(lowered, LOGIC_CUES)) return "logical_reasoning";
+  if (matchesAny(lowered, MATH_CUES) || MATH_PATTERN.test(prompt)) return "math_reasoning";
+  if (hasCode) return "code_generation";
+  if (matchesAny(lowered, FACTUAL_CUES)) return "factual_knowledge";
+  return "factual_knowledge";
+}
+
+function scoreComplexity(prompt) {
+  const lengthScore = Math.min(1.0, prompt.length / LENGTH_SATURATION_CHARS);
+  const lowered = prompt.toLowerCase();
+  const reasoningHits = REASONING_KEYWORDS.filter((kw) => lowered.includes(kw)).length;
+  const reasoningScore = Math.min(1.0, reasoningHits / 2);
+
+  const sentences = prompt.split(/[.!?]+(?:\s|$)/).filter((s) => s.trim());
+  const questions = (prompt.match(/\?/g) || []).length;
+  const structuralUnits = Math.max(sentences.length, questions);
+  const structureScore = Math.min(1.0, Math.max(0, structuralUnits - 1) / STRUCTURE_SATURATION_COUNT);
+
+  const score = Math.min(1.0, 0.4 * lengthScore + 0.4 * reasoningScore + 0.2 * structureScore);
+  return { score, length: lengthScore, reasoning: reasoningScore, structure: structureScore };
+}
+
+const BASELINE_TIER = {
+  factual_knowledge: "small", sentiment_classification: "small", named_entity_recognition: "small",
+  summarization: "small", math_reasoning: "medium", code_debugging: "medium", code_generation: "medium",
+  logical_reasoning: "large",
+};
+const TIER_ORDER = ["small", "medium", "large"];
+
+function classifyTask(prompt, escalationThreshold = 0.6) {
+  const category = detectCategory(prompt);
+  const complexity = scoreComplexity(prompt);
+  const baseline = BASELINE_TIER[category];
+  let tier = baseline;
+  if (complexity.score >= escalationThreshold) {
+    const idx = Math.min(TIER_ORDER.indexOf(baseline) + 1, TIER_ORDER.length - 1);
+    tier = TIER_ORDER[idx];
+  }
+  return { category, complexity, tier };
+}
+
+// ============================================================================
+// Ported from app/prompt_shaping.py
+// ============================================================================
+const CATEGORY_MAX_TOKENS = {
+  factual_knowledge: 120, math_reasoning: 200, sentiment_classification: 60, summarization: 120,
+  named_entity_recognition: 120, code_debugging: 300, logical_reasoning: 220, code_generation: 350,
+};
+const CATEGORY_INSTRUCTIONS = {
+  factual_knowledge: "Answer directly and concisely, no preamble.",
+  math_reasoning: "Show only minimal necessary steps, then the final answer.",
+  sentiment_classification: "State the label, then a one-sentence justification only.",
+  summarization: "Follow the requested length/format exactly, no extra commentary.",
+  named_entity_recognition: "List only the requested entities, no extra explanation.",
+  code_debugging: "State the bug briefly, then give corrected code. Minimal comments.",
+  logical_reasoning: "Reason briefly through the constraints, then state the final answer clearly.",
+  code_generation: "Provide only the requested code, minimal comments, no extra explanation.",
+};
+
+// ============================================================================
+// Ported from app/model_selector.py — resolved against the real, announced
+// Track 1 ALLOWED_MODELS list (minimax-m3, kimi-k2p7-code, gemma-4-31b-it,
+// gemma-4-26b-a4b-it, gemma-4-31b-it-nvfp4)
+// ============================================================================
+const TIER_MODEL = {
+  small: "gemma-4-26b-a4b-it",
+  medium: "kimi-k2p7-code",
+  large: "gemma-4-31b-it-nvfp4",
+};
+
+// ============================================================================
+// UI wiring
+// ============================================================================
+const EXAMPLES = [
+  ["Factual", "What is the capital of France?"],
+  ["Math", "Calculate 15% of 240."],
+  ["Sentiment", "Classify the sentiment of this review as positive, negative, or neutral: 'This product exceeded my expectations!'"],
+  ["Summarization", "Summarize the following text in one sentence: The committee met for three hours to discuss the proposed budget changes before reaching a unanimous decision."],
+  ["NER", "Extract all people, organizations, and locations mentioned in this text: Tim Cook announced Apple's new campus in Austin, Texas."],
+  ["Code Debug", "Fix the bug in this code:\n```python\ndef add(a, b):\n    return a - b\n```"],
+  ["Logic", "Exactly one of Alice, Bob, and Carol is telling the truth. Who is telling the truth?"],
+  ["Code Gen", "Write a function in Python that reverses a string."],
+];
+
+function buildExamples() {
+  const el = document.getElementById("examples");
+  EXAMPLES.forEach(([label, text]) => {
+    const btn = document.createElement("button");
+    btn.textContent = label;
+    btn.onclick = () => { document.getElementById("promptInput").value = text; runDemo(); };
+    el.appendChild(btn);
+  });
+}
+
+function esc(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function runDemo() {
+  const prompt = document.getElementById("promptInput").value.trim();
+  if (!prompt) return;
+
+  const { category, complexity, tier } = classifyTask(prompt);
+  const budget = CATEGORY_MAX_TOKENS[category];
+  const instruction = CATEGORY_INSTRUCTIONS[category];
+  const model = TIER_MODEL[tier];
+  const shaped = `${prompt}\n\n${instruction}`;
+
+  document.getElementById("outCategory").textContent = category.replace(/_/g, " ");
+  document.getElementById("outTier").textContent = tier;
+  document.getElementById("outBudget").textContent = budget + " tok";
+
+  document.getElementById("barLength").style.width = (complexity.length * 100).toFixed(0) + "%";
+  document.getElementById("barReasoning").style.width = (complexity.reasoning * 100).toFixed(0) + "%";
+  document.getElementById("barStructure").style.width = (complexity.structure * 100).toFixed(0) + "%";
+
+  document.getElementById("console").innerHTML =
+    `<span class="tag">SHAPED PROMPT SENT TO FIREWORKS</span>\n\n${esc(shaped)}\n\n` +
+    `<span class="k">model:        </span><span class="accent-v">accounts/fireworks/models/${model}</span>\n` +
+    `<span class="k">max_tokens:   </span><span class="v">${budget}</span>\n` +
+    `<span class="k">complexity:   </span><span class="v">${complexity.score.toFixed(2)}</span>`;
+
+  document.getElementById("results").style.display = "block";
+}
+
+buildExamples();
+</script>
+
+</body>
+</html>
